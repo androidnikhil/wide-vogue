@@ -38,8 +38,8 @@ const faqData: FAQCategory[] = [
     icon: Ruler,
     items: [
       {
-        q: 'How do I determine the right size (0 to 6 No.) for my Laddu Gopal Ji?',
-        a: 'Measure your deity vigraha from the lotus base to the top of the crown / shika in inches. 0 No. is approximately 1.5–2 inches (gheva/skirt diameter 3–4"), 1 No. is 2.5 inches (5"), 2 No. is 3 inches (6"), 3 No. is 3.5 inches (7"), 4 No. is 4 inches (8"), 5 No. is 5 inches (10"), and 6 No. is 6 inches (12"). You can check our dedicated Size Chart page for exact visual guidance.',
+        q: 'How do I determine the right size (0 to 10 No.) for my Laddu Gopal Ji?',
+        a: 'Measure your deity vigraha from the lotus base to the top of the crown / shika in inches. 0 No. is approx 1.5–2", 1 No. is 2–2.5", 2 No. is 2.5–3.2", 3 No. is 3.2–4", 4 No. is 4–4.8", 5 No. is 4.8–5.8", 6 No. is 5.8–7", and larger Mandir sizes (7 to 10 No.) range from 7" up to 12". You can check our dedicated Size Chart page for exact visual guidance.',
       },
       {
         q: 'What if the poshak does not fit my deity after delivery?',

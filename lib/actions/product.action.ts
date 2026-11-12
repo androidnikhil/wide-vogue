@@ -178,8 +178,20 @@ export async function getProductById(productId: string) {
           }
         : {};
         
-    // Size filter
-    const sizeFilter = size && size !== 'all' ? { sizes: { has: size } } : {};
+    // Size filter (supports both "2" and "2 No." formats)
+    const normalizedSize =
+      size && size !== 'all'
+        ? size.toLowerCase().replace(/no\.?/gi, '').replace(/\+/g, '').trim()
+        : '';
+    const sizeFilter = normalizedSize && size
+      ? {
+          sizes: {
+            hasSome: Array.from(
+              new Set([normalizedSize, `${normalizedSize} No.`, `${normalizedSize} no.`, size])
+            ),
+          },
+        }
+      : {};
     const publishedFilter = isPublished !== undefined ? { isPublished } : {};
   
     const data = await prisma.product.findMany({
@@ -369,7 +381,7 @@ export async function getFeaturedProducts() {
       const data = await prisma.product.findMany({
         where: { isFeatured: true, isPublished: true },
         orderBy: { createdAt: 'desc' },
-        take: 4,
+        take: 12,
       });
       return convertToPlainObject(data);
     },
@@ -378,6 +390,37 @@ export async function getFeaturedProducts() {
   );
 
   return getCached();
+}
+
+// Toggle product featured status
+export async function toggleProductFeatured(id: string) {
+  try {
+    const session = await auth();
+    if (session?.user?.role !== 'admin') throw new Error('Unauthorized');
+
+    const product = await prisma.product.findUnique({ where: { id } });
+    if (!product) throw new Error('Product not found');
+
+    const updated = await prisma.product.update({
+      where: { id },
+      data: { isFeatured: !product.isFeatured },
+    });
+
+    revalidateTag('products', 'max');
+    revalidateTag('latest-products', 'max');
+    revalidateTag('featured-products', 'max');
+    revalidatePath('/admin/products');
+    revalidatePath('/');
+    revalidatePath(`/product/${product.slug}`);
+
+    return {
+      success: true,
+      message: updated.isFeatured ? `Product "${product.name}" marked as Featured ⭐` : `Product "${product.name}" removed from Featured`,
+      isFeatured: updated.isFeatured,
+    };
+  } catch (error) {
+    return { success: false, message: formatError(error) };
+  }
 }
 // Toggle product published status
 export async function toggleProductPublished(id: string) {

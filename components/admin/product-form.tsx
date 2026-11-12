@@ -39,8 +39,10 @@ import Image from 'next/image';
 import { Checkbox } from '../ui/checkbox';
 import { X, Sparkles, Layers, Plus, Palette } from 'lucide-react';
 import RichTextEditor from './rich-text-editor';
-import { getColorHex, getColorDisplayName } from '@/lib/utils/color-utils';
+import { getColorHex, getColorDisplayName, getImageColor, getCleanImageUrl, attachImageColor } from '@/lib/utils/color-utils';
 import ColorPickerDropdown from './color-picker-dropdown';
+import ImageColorPicker from './image-color-picker';
+import { LADDU_GOPAL_SIZE_NUMBERS, sortSizesNumerically } from '@/lib/constants/sizes';
 
 
 const ProductForm = ({
@@ -510,9 +512,9 @@ const ProductForm = ({
             name='sizes'
             render={({ field }) => (
               <FormItem>
-                <FormLabel>Available Sizes (Laddu Gopal No.)</FormLabel>
+                <FormLabel>Available Sizes (Laddu Gopal 0–10 No.)</FormLabel>
                 <div className="flex flex-wrap gap-4 mt-2">
-                  {['0', '1', '2', '3', '4', '5', '6', '7'].map((size) => (
+                  {LADDU_GOPAL_SIZE_NUMBERS.map((size) => (
                     <div key={size} className="flex items-center space-x-2">
                       <Checkbox
                         id={`size-${size}`}
@@ -521,7 +523,7 @@ const ProductForm = ({
                           const current = field.value || [];
                           const currentVariants = form.getValues('sizeVariants') || [];
                           if (checked) {
-                            field.onChange([...current, size]);
+                            field.onChange(sortSizesNumerically([...current, size]));
                             if (!currentVariants.some((v) => v.size === size)) {
                               form.setValue('sizeVariants', [
                                 ...currentVariants,
@@ -820,70 +822,133 @@ const ProductForm = ({
           <FormField
             control={form.control}
             name='images'
-            render={() => (
-              <FormItem className='w-full'>
-                <FormLabel>Images</FormLabel>
-                <Card>
-                  <CardContent className='space-y-2 mt-2 min-h-48'>
-                    <div className='flex flex-wrap gap-4 items-start'>
-                      {images.map((image: string) => (
-                        <div key={image} className='relative'>
-                          <Image
-                            src={image}
-                            alt='product image'
-                            className='w-20 h-20 object-cover object-center rounded-sm'
-                            width={100}
-                            height={100}
-                          />
-                          <button
-                            type='button'
-                            className='absolute -top-2 -right-2 bg-red-500 hover:bg-red-600 text-white rounded-full p-1 shadow-sm'
-                            onClick={() => {
-                              form.setValue(
-                                'images',
-                                images.filter((i: string) => i !== image)
-                              );
-                            }}
-                          >
-                            <X className='w-4 h-4' />
-                          </button>
-                        </div>
-                      ))}
-                      <FormControl>
-                        <UploadButton
-                          endpoint='imageUploader'
-                          appearance={{
-                            button: "bg-primary text-white text-sm font-bold w-full rounded-md px-4 py-2 hover:bg-primary/90 transition-colors",
-                            allowedContent: "text-on-surface-variant text-xs mt-1",
-                            container: "w-max border border-outline-variant rounded-md p-4 bg-surface-container flex flex-col items-center justify-center",
-                          }}
-                          onBeforeUploadBegin={async (files) => {
-                            toast.loading('Converting images to WebP...', { id: 'webp-convert' });
-                            const webpFiles = await convertFilesToWebP(files);
-                            toast.dismiss('webp-convert');
-                            return webpFiles;
-                          }}
-                          onClientUploadComplete={(res: { url: string }[]) => {
-                            const newUrls = res.map((file) => file.url);
-                            form.setValue('images', [...images, ...newUrls]);
-                            toast.success('Images converted to WebP & uploaded!');
-                          }}
-                          onUploadError={(error: Error) => {
-                            toast.error(`ERROR! ${error.message}`,{
-                                style: {
-                                  backgroundColor: "#DC2626",
-                                  color: "white",
+            render={() => {
+              const allConfiguredColors = Array.from(
+                new Set(
+                  (sizeVariants || []).flatMap((v: any) => (Array.isArray(v.colors) ? v.colors : []))
+                )
+              ) as string[];
+
+              return (
+                <FormItem className='w-full'>
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1">
+                    <FormLabel className="font-bold text-sm">
+                      Product Images ({images.length}/10 max)
+                    </FormLabel>
+                    <span className="text-[11px] text-neutral-500">
+                      💡 Tip: Assign specific images to colors (e.g. Red, Black) using the dropdown below each photo.
+                    </span>
+                  </div>
+                  <Card>
+                    <CardContent className='space-y-3 mt-2 min-h-48 p-4'>
+                      <div className='flex flex-wrap gap-4 items-start'>
+                        {images.map((image: string, idx: number) => {
+                          const imageColor = getImageColor(image);
+                          const cleanUrl = getCleanImageUrl(image);
+
+                          return (
+                            <div
+                              key={image + idx}
+                              className='flex flex-col items-center gap-1.5 p-2 bg-neutral-50 rounded-xl border border-neutral-200/90 w-28 relative shadow-2xs'
+                            >
+                              <div className='relative w-24 h-24 rounded-lg overflow-hidden border border-neutral-200 bg-white'>
+                                <Image
+                                  src={cleanUrl}
+                                  alt='product image'
+                                  className='w-full h-full object-cover object-center'
+                                  width={100}
+                                  height={100}
+                                />
+                                <button
+                                  type='button'
+                                  className='absolute top-1 right-1 bg-red-500 hover:bg-red-600 text-white rounded-full p-1 shadow-sm cursor-pointer transition-transform hover:scale-110'
+                                  onClick={() => {
+                                    form.setValue(
+                                      'images',
+                                      images.filter((_, i) => i !== idx)
+                                    );
+                                  }}
+                                  title="Delete image"
+                                >
+                                  <X className='w-3 h-3' />
+                                </button>
+                              </div>
+
+                              {/* Color Tag Selector & Color Picker */}
+                              <div className="w-full">
+                                <ImageColorPicker
+                                  currentColor={imageColor}
+                                  onSelectColor={(newColor) => {
+                                    const updatedImages = [...images];
+                                    updatedImages[idx] = attachImageColor(image, newColor);
+                                    form.setValue('images', updatedImages);
+                                  }}
+                                  configuredVariantColors={allConfiguredColors}
+                                  onAddColorToVariants={(newColor) => {
+                                    if (sizeVariants && sizeVariants.length > 0) {
+                                      const updated = sizeVariants.map((v: any) => {
+                                        const curr = (v.colors as string[]) || [];
+                                        if (!curr.includes(newColor)) {
+                                          return { ...v, colors: [...curr, newColor] };
+                                        }
+                                        return v;
+                                      });
+                                      form.setValue('sizeVariants', updated);
+                                    }
+                                  }}
+                                />
+                              </div>
+                            </div>
+                          );
+                        })}
+
+                        {images.length >= 10 ? (
+                          <div className="p-3 bg-amber-50 border border-amber-200 rounded-xl text-xs text-amber-800 font-medium self-center">
+                            Maximum 10 images limit reached.
+                          </div>
+                        ) : (
+                          <FormControl>
+                            <UploadButton
+                              endpoint='imageUploader'
+                              appearance={{
+                                button: "bg-primary text-white text-sm font-bold w-full rounded-md px-4 py-2 hover:bg-primary/90 transition-colors",
+                                allowedContent: "text-on-surface-variant text-xs mt-1",
+                                container: "w-max border border-outline-variant rounded-md p-4 bg-surface-container flex flex-col items-center justify-center",
+                              }}
+                              onBeforeUploadBegin={async (files) => {
+                                const remainingAllowed = 10 - images.length;
+                                const filesToProcess = files.slice(0, remainingAllowed);
+                                if (files.length > remainingAllowed) {
+                                  toast.info(`Only uploading ${remainingAllowed} image(s) to respect the 10 images limit.`);
                                 }
-                              });
-                          }}
-                        />
-                      </FormControl>
-                    </div>
-                  </CardContent>
-                </Card>
-                <FormMessage />
-              </FormItem>
-            )}
+                                toast.loading('Converting images to WebP...', { id: 'webp-convert' });
+                                const webpFiles = await convertFilesToWebP(filesToProcess);
+                                toast.dismiss('webp-convert');
+                                return webpFiles;
+                              }}
+                              onClientUploadComplete={(res: { url: string }[]) => {
+                                const newUrls = res.map((file) => file.url);
+                                form.setValue('images', [...images, ...newUrls].slice(0, 10));
+                                toast.success('Images converted to WebP & uploaded!');
+                              }}
+                              onUploadError={(error: Error) => {
+                                toast.error(`ERROR! ${error.message}`,{
+                                    style: {
+                                      backgroundColor: "#DC2626",
+                                      color: "white",
+                                    }
+                                  });
+                              }}
+                            />
+                          </FormControl>
+                        )}
+                      </div>
+                    </CardContent>
+                  </Card>
+                  <FormMessage />
+                </FormItem>
+              );
+            }}
           />
         </div>
         {/* Product Visibility (Live vs Draft) */}

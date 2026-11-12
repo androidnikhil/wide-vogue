@@ -249,3 +249,17 @@ model BlogPost {
   createdAt       DateTime  @default(now()) @db.Timestamp(6)
   updatedAt       DateTime  @updatedAt
 }
+
+
+model GalleryItem {
+  id           String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  title        String
+  description  String?
+  mediaType    String   @default("image") // "image" | "video"
+  mediaUrl     String
+  thumbnailUrl String?
+  isPublished  Boolean  @default(true)
+  position     Int      @default(0)
+  createdAt    DateTime @default(now()) @db.Timestamp(6)
+  updatedAt    DateTime @default(now()) @updatedAt
+}

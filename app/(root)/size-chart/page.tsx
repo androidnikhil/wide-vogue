@@ -2,15 +2,16 @@ import React from 'react';
 import Link from 'next/link';
 import { Metadata } from 'next';
 import { Button } from '@/components/ui/button';
+import { LADDU_GOPAL_SIZE_CHART } from '@/lib/constants/sizes';
 
 export const metadata: Metadata = {
-  title: 'Size Chart Guide (0-6 No.) | Shri Laddu Gopal Ji Poshak & Mukut Sizing',
-  description: 'Complete sizing guide for Shri Laddu Gopal Ji poshak, mukut, bansuri, and singhasan. Measure your idol height accurately for perfect devotional seva. Fast delivery in Agra, Noida & all India.',
+  title: 'Size Chart Guide (0-10 No.) | Shri Laddu Gopal Ji Poshak & Mukut Sizing',
+  description: 'Complete sizing guide for Shri Laddu Gopal Ji poshak, mukut, bansuri, and singhasan (0 to 10 No.). Measure your idol height accurately for perfect devotional seva. Fast delivery in Agra, Noida & all India.',
   keywords: [
     'Laddu Gopal size chart',
     'Laddu Gopal dress size guide',
     '0 number Laddu Gopal poshak size',
-    '1 number to 6 number Laddu Gopal size in inches',
+    '1 number to 10 number Laddu Gopal size in inches',
     'Laddu Gopal mukut size chart',
     'Kanha ji dress measurement Agra Noida',
   ],
@@ -19,96 +20,7 @@ export const metadata: Metadata = {
   },
 };
 
-const sizeData = [
-  {
-    size: '0 No.',
-    name: 'Mini / Chhota Bal Gopal',
-    heightInches: '1.5" - 2.0"',
-    heightCm: '3.8 - 5.0 cm',
-    poshakDiameter: '4.0" - 5.0"',
-    poshakCm: '10 - 13 cm',
-    mukutSize: '0 No. (Smallest)',
-    bansuriSize: '1.5" - 2.0"',
-    badge: 'Popular',
-  },
-  {
-    size: '1 No.',
-    name: '1 Number Laddu Gopal',
-    heightInches: '2.0" - 2.5"',
-    heightCm: '5.0 - 6.5 cm',
-    poshakDiameter: '5.0" - 6.0"',
-    poshakCm: '13 - 15 cm',
-    mukutSize: '1 No.',
-    bansuriSize: '2.0" - 2.5"',
-    badge: null,
-  },
-  {
-    size: '2 No.',
-    name: '2 Number Laddu Gopal',
-    heightInches: '2.5" - 3.2"',
-    heightCm: '6.5 - 8.0 cm',
-    poshakDiameter: '6.0" - 7.0"',
-    poshakCm: '15 - 18 cm',
-    mukutSize: '2 No.',
-    bansuriSize: '2.5" - 3.0"',
-    badge: 'Most Popular',
-  },
-  {
-    size: '3 No.',
-    name: '3 Number Laddu Gopal',
-    heightInches: '3.2" - 4.0"',
-    heightCm: '8.0 - 10.0 cm',
-    poshakDiameter: '7.0" - 8.5"',
-    poshakCm: '18 - 22 cm',
-    mukutSize: '3 No.',
-    bansuriSize: '3.0" - 3.5"',
-    badge: 'Most Popular',
-  },
-  {
-    size: '4 No.',
-    name: '4 Number Laddu Gopal',
-    heightInches: '4.0" - 4.8"',
-    heightCm: '10.0 - 12.0 cm',
-    poshakDiameter: '8.5" - 10.0"',
-    poshakCm: '22 - 25 cm',
-    mukutSize: '4 No.',
-    bansuriSize: '3.5" - 4.0"',
-    badge: 'Popular',
-  },
-  {
-    size: '5 No.',
-    name: '5 Number Laddu Gopal',
-    heightInches: '4.8" - 5.8"',
-    heightCm: '12.0 - 15.0 cm',
-    poshakDiameter: '10.0" - 12.0"',
-    poshakCm: '25 - 30 cm',
-    mukutSize: '5 No.',
-    bansuriSize: '4.0" - 5.0"',
-    badge: null,
-  },
-  {
-    size: '6 No.',
-    name: '6 Number Laddu Gopal',
-    heightInches: '5.8" - 7.0"',
-    heightCm: '15.0 - 18.0 cm',
-    poshakDiameter: '12.0" - 14.0"',
-    poshakCm: '30 - 35 cm',
-    mukutSize: '6 No.',
-    bansuriSize: '5.0" - 6.0"',
-    badge: null,
-  },
-  {
-    size: '7+ No.',
-    name: 'Large / Mandir Seva',
-    heightInches: '7.0"+',
-    heightCm: '18.0 cm+',
-    poshakDiameter: '14.0" - 18.0"',
-    poshakCm: '35 - 45 cm',
-    mukutSize: '7+ No.',
-    bansuriSize: '6.0"+',
-    badge: 'Mandir Special',
-  },
-];
+const sizeData = LADDU_GOPAL_SIZE_CHART;
 
 export default function SizeChartPage() {
   return (
@@ -126,7 +38,7 @@ export default function SizeChartPage() {
             Laddu Gopal Ji Size Chart
           </h1>
           <p className="text-sm md:text-base text-gray-600 leading-relaxed">
-            Choose the perfect poshak, mukut, and flute for your beloved Kanha Ji with our verified sizing reference guide (0 to 6 No.).
+            Choose the perfect poshak, mukut, and flute for your beloved Kanha Ji with our verified sizing reference guide (0 to 10 No.).
           </p>
         </div>
 
@@ -136,7 +48,7 @@ export default function SizeChartPage() {
             <div>
               <h2 className="text-xl font-bold font-serif flex items-center gap-2">
                 <span className="material-symbols-outlined text-[#E6C16A]">straighten</span>
-                Official Sizing Dimensions (0 - 6 No.)
+                Official Sizing Dimensions (0 - 10 No.)
               </h2>
               <p className="text-xs text-white/80 mt-0.5">
                 Standard Vrindavan &amp; Mathura artisanal measurement guide
@@ -204,7 +116,7 @@ export default function SizeChartPage() {
                         variant="outline"
                         className="text-xs h-8 px-3 border-[#C88A20]/40 text-[#825500] hover:bg-[#C88A20] hover:text-white transition-all font-semibold"
                       >
-                        <Link href={`/search?size=${encodeURIComponent(item.size)}`}>
+                        <Link href={`/search?size=${encodeURIComponent(item.value)}`}>
                           View {item.size}
                         </Link>
                       </Button>

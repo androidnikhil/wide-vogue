@@ -11,6 +11,7 @@ import { useLanguage } from "@/lib/i18n/language-context";
 import Link from "next/link";
 import WishlistButton from "./wishlist-button";
 import { getColorHex, getColorDisplayName } from "@/lib/utils/color-utils";
+import { sortSizesNumerically } from "@/lib/constants/sizes";
 
 export interface SizeVariantItem {
   size: string;
@@ -45,10 +46,11 @@ export default function AddToCart({
   const isHindi = language === "hi";
 
   const cleanSize = (s?: string) => (s ? s.toLowerCase().replace(/no\.?/gi, "").trim() : "");
+  const sortedSizes = sizes && sizes.length > 0 ? sortSizesNumerically(sizes) : sizes;
 
   // Determine initial selected size
   const [selectedSize, setSelectedSize] = useState<string | undefined>(
-    sizes && sizes.length > 0 ? sizes[0] : undefined
+    sortedSizes && sortedSizes.length > 0 ? sortedSizes[0] : undefined
   );
 
   // Size variant lookup
@@ -76,6 +78,17 @@ export default function AddToCart({
       setSelectedColor(undefined);
     }
   }, [selectedSize, activeVariant]);
+
+  // Sync selected color with ProductImages component
+  useEffect(() => {
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(
+        new CustomEvent('product-color-changed', {
+          detail: { color: selectedColor || null },
+        })
+      );
+    }
+  }, [selectedColor]);
 
   // Dynamic price calculation
   const variantPrice = activeVariant && Number(activeVariant.price) > 0 ? Number(activeVariant.price) : 0;
@@ -179,23 +192,23 @@ export default function AddToCart({
       </div>
 
       {/* Size Selector */}
-      {sizes && sizes.length > 0 && (
+      {sortedSizes && sortedSizes.length > 0 && (
         <div className="mb-6 flex flex-col gap-2.5">
           <div className="flex justify-between items-center text-xs">
             <span className="font-bold text-[#003020] uppercase tracking-wide flex items-center gap-1.5">
               <span className="h-2 w-2 rounded-full bg-[#C88A20]"></span>
-              {isHindi ? "गोपाल जी का नाप चुनें (0-6 नं.)" : "Select Gopal Ji Size (0-6 No.)"}
+              {isHindi ? "गोपाल जी का नाप चुनें (0-10 नं.)" : "Select Gopal Ji Size (0-10 No.)"}
             </span>
             <Link
               href="/size-chart"
               className="text-[#0F6F74] hover:text-[#0a4b4e] font-semibold flex items-center gap-1 hover:underline text-[11px]"
             >
               <Ruler className="w-3.5 h-3.5" />
-              {isHindi ? "नाप तालिका (0-6 नं.)" : "Size Guide (0-6 No.)"}
+              {isHindi ? "नाप तालिका (0-10 नं.)" : "Size Guide (0-10 No.)"}
             </Link>
           </div>
           <div className="flex flex-wrap gap-2">
-            {sizes.map((size) => {
+            {sortedSizes.map((size) => {
               const v = getVariant(size);
               const isSelected = selectedSize === size;
               const displayLabel = isHindi

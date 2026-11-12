@@ -61,7 +61,7 @@ export default function MobileMenu({ sessionUser }: MobileMenuProps) {
       href: '/search?category=Poshak',
       label: t.header.navPoshak,
       emoji: '🦚',
-      tag: isHindi ? '0–6 नं.' : '0–6 No.',
+      tag: isHindi ? '0–10 नं.' : '0–10 No.',
     },
     {
       href: '/search?category=Mukut%20%26%20Bansuri',
@@ -98,7 +98,7 @@ export default function MobileMenu({ sessionUser }: MobileMenuProps) {
       href: '/size-chart',
       label: t.header.navSizeChart,
       icon: Ruler,
-      tag: isHindi ? '0–6 नाप' : '0–6 Sizes',
+      tag: isHindi ? '0–10 नाप' : '0–10 Sizes',
     },
     {
       href: '/blogs',

@@ -84,3 +84,42 @@ export const getColorDisplayName = (colorStr: string): string => {
   return clean;
 };
 
+/**
+ * Extracts tagged color from an image URL (e.g. "https://.../img.webp#color=Red" -> "Red").
+ */
+export const getImageColor = (url: string): string | null => {
+  if (!url) return null;
+  const match = url.match(/#color=([^&#]+)/i);
+  if (match && match[1]) {
+    try {
+      return decodeURIComponent(match[1]);
+    } catch {
+      return match[1];
+    }
+  }
+  return null;
+};
+
+/**
+ * Strips color tag/hash from an image URL to pass cleanly to Next.js Image component.
+ */
+export const getCleanImageUrl = (url: string): string => {
+  if (!url) return '';
+  const hashIdx = url.indexOf('#color=');
+  if (hashIdx !== -1) {
+    return url.substring(0, hashIdx);
+  }
+  return url;
+};
+
+/**
+ * Attaches or updates color tag on an image URL.
+ */
+export const attachImageColor = (url: string, color: string | null): string => {
+  const clean = getCleanImageUrl(url);
+  if (!color || color.toLowerCase() === 'all' || color.trim() === '') {
+    return clean;
+  }
+  return `${clean}#color=${encodeURIComponent(color.trim())}`;
+};
+

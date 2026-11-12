@@ -8,6 +8,7 @@ import Link from 'next/link';
 import PriceSlider from '@/components/shared/search/price-slider';
 import MobileFilterDrawer from '@/components/shared/search/mobile-filter-drawer';
 import Pagination from '@/components/shared/pagination';
+import { LADDU_GOPAL_SIZE_NUMBERS, cleanSizeValue } from '@/lib/constants/sizes';
 
 const ratings = [4, 3, 2, 1];
 
@@ -168,6 +169,40 @@ const SearchPage = async (props: {
           </ul>
         </div>
 
+        {/* Laddu Gopal Size Filter (0-10 No.) */}
+        <div className='font-title-lg text-primary mb-3 mt-8 border-b border-outline-variant/30 pb-2 flex items-center gap-2'>
+          <span className="material-symbols-outlined text-secondary text-xl">straighten</span>
+          Gopal Ji Size
+        </div>
+        <div className="flex flex-wrap gap-1.5">
+          <Link
+            href={getFilterUrl({ sz: 'all', pg: '1' })}
+            className={`px-2.5 py-1 rounded-lg text-xs border transition-all ${
+              size === 'all' || !size
+                ? 'bg-secondary/10 text-secondary font-bold border-secondary/30 shadow-xs'
+                : 'bg-white text-on-surface-variant border-outline-variant/30 hover:border-secondary/40'
+            }`}
+          >
+            All
+          </Link>
+          {LADDU_GOPAL_SIZE_NUMBERS.map((sz) => {
+            const isActive = cleanSizeValue(size) === sz;
+            return (
+              <Link
+                key={sz}
+                href={getFilterUrl({ sz, pg: '1' })}
+                className={`px-2.5 py-1 rounded-lg text-xs border transition-all ${
+                  isActive
+                    ? 'bg-secondary/10 text-secondary font-bold border-secondary/30 shadow-xs'
+                    : 'bg-white text-on-surface-variant border-outline-variant/30 hover:border-secondary/40'
+                }`}
+              >
+                {sz} No.
+              </Link>
+            );
+          })}
+        </div>
+
         {/* Interactive Price Slider */}
         <div className='font-title-lg text-primary mb-4 mt-8 border-b border-outline-variant/30 pb-2 flex items-center gap-2'>
           <span className="material-symbols-outlined text-secondary text-xl">payments</span>
@@ -229,15 +264,17 @@ const SearchPage = async (props: {
                 category={category}
                 price={price}
                 rating={rating}
+                size={size}
               />
             </div>
 
             {q !== 'all' && q !== '' && <span className="bg-white px-2 py-1 rounded-md text-xs border shadow-sm">Query: {q}</span>}
             {category !== 'all' && category !== '' && <span className="bg-white px-2 py-1 rounded-md text-xs border shadow-sm">Category: {category}</span>}
             {price !== 'all' && <span className="bg-white px-2 py-1 rounded-md text-xs border shadow-sm">Price: {price}</span>}
+            {size !== 'all' && size !== '' && <span className="bg-white px-2 py-1 rounded-md text-xs border shadow-sm">Size: {cleanSizeValue(size)} No.</span>}
             {rating !== 'all' && <span className="bg-white px-2 py-1 rounded-md text-xs border shadow-sm">Rating: {rating}+ stars</span>}
             
-            {((q !== 'all' && q !== '') || (category !== 'all' && category !== '') || rating !== 'all' || price !== 'all') && (
+            {((q !== 'all' && q !== '') || (category !== 'all' && category !== '') || (size !== 'all' && size !== '') || rating !== 'all' || price !== 'all') && (
               <Button variant='outline' size="sm" asChild className="h-7 px-2.5 text-xs border-red-200 text-red-600 hover:bg-red-50 hover:text-red-700">
                 <Link href='/search'>Clear All</Link>
               </Button>

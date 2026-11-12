@@ -1,6 +1,6 @@
 import Script from 'next/script';
 import type { Metadata } from "next";
-import { Inter, Playfair_Display } from "next/font/google";
+import localFont from "next/font/local";
 import "@/assets/styles/globals.css";
 import { APP_NAME, APP_URL, DEFAULT_SEO_TITLE, DEFAULT_SEO_DESCRIPTION, SEO_KEYWORDS } from "@/lib/constants";
 import { ThemeProvider } from "next-themes";
@@ -8,17 +8,26 @@ import NextTopLoader from 'nextjs-toploader';
 import { Toaster } from "@/components/ui/sonner";
 import { LanguageProvider } from "@/lib/i18n/language-context";
 
-const inter = Inter({
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700", "800"],
+const inter = localFont({
+  src: "./fonts/inter-latin.woff2",
+  weight: "400 800",
   display: "swap",
   variable: "--font-inter",
 });
 
-const playfair = Playfair_Display({
-  subsets: ["latin"],
-  weight: ["500", "600", "700", "800"],
-  style: ["normal", "italic"],
+const playfair = localFont({
+  src: [
+    {
+      path: "./fonts/playfair-latin-normal.woff2",
+      weight: "500 800",
+      style: "normal",
+    },
+    {
+      path: "./fonts/playfair-latin-italic.woff2",
+      weight: "500 800",
+      style: "italic",
+    },
+  ],
   display: "swap",
   variable: "--font-playfair",
 });

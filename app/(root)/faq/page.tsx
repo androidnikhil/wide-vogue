@@ -4,7 +4,7 @@ import { APP_URL } from '@/lib/constants';
 
 export const metadata: Metadata = {
   title: 'Devotee Help Centre & FAQs | Laddu Gopal Poshak (Agra & Noida)',
-  description: 'Frequently asked questions regarding Laddu Gopal Ji poshak sizing (0-6 No.), Vrindavan craftsmanship, express delivery in Agra, Noida, Delhi NCR & pan-India.',
+  description: 'Frequently asked questions regarding Laddu Gopal Ji poshak sizing (0-10 No.), Vrindavan craftsmanship, express delivery in Agra, Noida, Delhi NCR & pan-India.',
   keywords: [
     'Laddu Gopal poshak FAQ',
     'Laddu Gopal size guide Agra',
@@ -23,10 +23,10 @@ const faqSchema = {
   mainEntity: [
     {
       '@type': 'Question',
-      name: 'How do I determine the right size (0 to 6 No.) for my Laddu Gopal Ji?',
+      name: 'How do I determine the right size (0 to 10 No.) for my Laddu Gopal Ji?',
       acceptedAnswer: {
         '@type': 'Answer',
-        text: 'Measure your deity vigraha from the lotus base to the top of the crown in inches. 0 No. is approx 1.5–2 inches, 1 No. is 2.5 inches, 2 No. is 3 inches, 3 No. is 3.5 inches, 4 No. is 4 inches, 5 No. is 5 inches, and 6 No. is 6 inches. Consult our Size Chart page for full guidance.',
+        text: 'Measure your deity vigraha from the lotus base to the top of the crown in inches. Sizes 0 to 10 No. cover idols from 1.5 inches up to 12 inches. Consult our Size Chart page for full guidance.',
       },
     },
     {

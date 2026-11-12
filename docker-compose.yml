@@ -44,6 +44,7 @@ services:
         required: false
     environment:
       NODE_ENV: development
+      NODE_OPTIONS: "--require /app/scripts/dns-ipv4.js --dns-result-order=ipv4first"
       PORT: "3000"
       HOSTNAME: "0.0.0.0"
       AUTH_TRUST_HOST: "true"
@@ -62,7 +63,7 @@ services:
       - /app/.next
       - ./backups:/app/backups
     # Prioritize version-controlled migration deployment; fallback to push only for local dev sync
-    command: sh -c "npx prisma generate && (npx prisma migrate deploy || npx prisma db push) && npm run db:sync:catalog && npm run dev"
+    command: sh -c "npx prisma generate && (npx prisma migrate deploy || npx prisma db push) && (npm run db:sync:catalog || true) && npm run dev"
     networks:
       - madhav-network
 

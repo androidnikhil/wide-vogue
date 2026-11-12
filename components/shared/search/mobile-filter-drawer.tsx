@@ -12,12 +12,14 @@ import {
 } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
 import PriceSlider from "./price-slider";
+import { LADDU_GOPAL_SIZE_NUMBERS, cleanSizeValue } from "@/lib/constants/sizes";
 
 interface MobileFilterDrawerProps {
   categories: { category: string }[];
   category: string;
   price: string;
   rating: string;
+  size?: string;
 }
 
 const ratings = [4, 3, 2, 1];
@@ -27,11 +29,12 @@ export default function MobileFilterDrawer({
   category,
   price,
   rating,
+  size = "all",
 }: MobileFilterDrawerProps) {
   const [open, setOpen] = useState(false);
   const searchParams = useSearchParams();
 
-  const getFilterUrl = ({ c, r }: { c?: string; r?: string }) => {
+  const getFilterUrl = ({ c, r, sz }: { c?: string; r?: string; sz?: string }) => {
     const params = new URLSearchParams(searchParams.toString());
     if (c !== undefined) {
       if (c === "all" || !c) params.delete("category");
@@ -40,6 +43,10 @@ export default function MobileFilterDrawer({
     if (r !== undefined) {
       if (r === "all" || !r) params.delete("rating");
       else params.set("rating", r);
+    }
+    if (sz !== undefined) {
+      if (sz === "all" || !sz) params.delete("size");
+      else params.set("size", sz);
     }
     params.set("page", "1");
     return `/search?${params.toString()}`;
@@ -50,6 +57,7 @@ export default function MobileFilterDrawer({
   if (category && category !== "all" && category !== "") activeCount++;
   if (price && price !== "all") activeCount++;
   if (rating && rating !== "all") activeCount++;
+  if (size && size !== "all" && size !== "") activeCount++;
 
   return (
     <Sheet open={open} onOpenChange={setOpen}>
@@ -120,6 +128,44 @@ export default function MobileFilterDrawer({
                     }`}
                   >
                     {c.category}
+                  </Link>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Gopal Ji Size Filter (0-10 No.) */}
+          <div className="pt-2 border-t border-outline-variant/20">
+            <h4 className="text-xs font-bold uppercase tracking-wider text-primary mb-3 flex items-center gap-1.5">
+              <span className="material-symbols-outlined text-[#C88A20] text-base">straighten</span>
+              Gopal Ji Size (0–10 No.)
+            </h4>
+            <div className="flex flex-wrap gap-2">
+              <Link
+                href={getFilterUrl({ sz: "all" })}
+                onClick={() => setOpen(false)}
+                className={`text-xs px-3 py-1.5 rounded-lg border transition-all ${
+                  size === "all" || !size
+                    ? "bg-[#176B55] text-white border-[#176B55] font-bold shadow-sm"
+                    : "bg-white text-gray-700 border-outline-variant/30"
+                }`}
+              >
+                All Sizes
+              </Link>
+              {LADDU_GOPAL_SIZE_NUMBERS.map((sz) => {
+                const isActive = cleanSizeValue(size) === sz;
+                return (
+                  <Link
+                    key={sz}
+                    href={getFilterUrl({ sz })}
+                    onClick={() => setOpen(false)}
+                    className={`text-xs px-3 py-1.5 rounded-lg border transition-all ${
+                      isActive
+                        ? "bg-[#176B55] text-white border-[#176B55] font-bold shadow-sm"
+                        : "bg-white text-gray-700 border-outline-variant/30"
+                    }`}
+                  >
+                    {sz} No.
                   </Link>
                 );
               })}

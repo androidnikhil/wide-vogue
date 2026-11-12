@@ -41,7 +41,21 @@ const nextConfig: NextConfig = {
         protocol: "https",
         hostname: "placehold.co",
         port: '',
-      }
+      },
+      {
+        protocol: "https",
+        hostname: "**.r2.dev",
+        port: '',
+      },
+      ...(process.env.R2_PUBLIC_URL
+        ? [
+            {
+              protocol: "https" as const,
+              hostname: new URL(process.env.R2_PUBLIC_URL).hostname,
+              port: '',
+            },
+          ]
+        : [])
     ]
   },
   async headers() {

@@ -1,17 +1,14 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
+import { LADDU_GOPAL_SIZE_CHART } from '@/lib/constants/sizes';
 
-const sizes = [
-    { value: '0', label: '0', inch: '1.5 – 2 inches' },
-    { value: '1', label: '1', inch: '2 – 2.5 inches' },
-    { value: '2', label: '2', inch: '2.5 – 3 inches', isPopular: true },
-    { value: '3', label: '3', inch: '3 – 3.5 inches' },
-    { value: '4', label: '4', inch: '3.5 – 4 inches' },
-    { value: '5', label: '5', inch: '4 – 5 inches' },
-    { value: '6', label: '6', inch: '5 – 6 inches' },
-    { value: '7', label: '7+', inch: '6+ inches' },
-];
+const sizes = LADDU_GOPAL_SIZE_CHART.map((s) => ({
+    value: s.value,
+    label: s.value,
+    inch: s.heightInches.replace(/"/g, '') + ' in',
+    isPopular: s.isPopular,
+}));
 
 export default function SizeSelector({ selectedSize }: { selectedSize?: string }) {
     const router = useRouter();

@@ -14,6 +14,7 @@ import ProductCard from '@/components/shared/product/product-card';
 import { Metadata } from 'next';
 import { APP_URL } from '@/lib/constants';
 import { getServerTranslations } from '@/lib/i18n/server';
+import { getCleanImageUrl } from '@/lib/utils/color-utils';
 
 export async function generateMetadata(props: {
   params: Promise<{ slug: string }>;
@@ -27,7 +28,8 @@ export async function generateMetadata(props: {
     };
   }
 
-  const ogImage = product.images?.[0] || '/images/devotional/complete_shringar.webp';
+  const rawImage = product.images?.[0] || '/images/devotional/complete_shringar.webp';
+  const ogImage = getCleanImageUrl(rawImage);
   const title = `${product.name} Online | Laddu Gopal Dress & Poshak - Madhav Shringaar`;
   const description = `Buy ${product.name} (${product.category}) for Shri Laddu Gopal Ji online at Madhav Shringaar. Authentic Vrindavan craftsmanship, traditional designs, Cash on Delivery (COD), free delivery over ₹999 & express delivery across India. Price: ₹${product.price}.`;
 
@@ -113,7 +115,10 @@ const ProductDetailsPage = async (props: {
     '@context': 'https://schema.org',
     '@type': 'Product',
     name: product.name,
-    image: (product.images || []).map((img: string) => (img.startsWith('http') ? img : `${APP_URL}${img}`)),
+    image: (product.images || []).map((img: string) => {
+      const clean = getCleanImageUrl(img);
+      return clean.startsWith('http') ? clean : `${APP_URL}${clean}`;
+    }),
     description: product.description || `${product.name} - Divine Laddu Gopal Ji poshak and shringaar operating from Agra and Noida.`,
     sku: product.id,
     mpn: product.slug,

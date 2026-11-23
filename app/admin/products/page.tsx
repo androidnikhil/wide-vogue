@@ -13,6 +13,8 @@ import {
 import Pagination from '@/components/shared/pagination';
 import DeleteDialog from '@/components/shared/delete-dialog';
 import { requireAdmin } from '@/lib/auth-guard';
+import PublishToggleButton from '@/components/admin/publish-toggle-button';
+import FeaturedToggleButton from '@/components/admin/featured-toggle-button';
 
 const AdminProductsPage = async (props: {
   searchParams: Promise<{
@@ -65,6 +67,8 @@ const AdminProductsPage = async (props: {
             <TableHead className='text-right'>PRICE</TableHead>
             <TableHead>CATEGORY</TableHead>
             <TableHead>STOCK</TableHead>
+            <TableHead>FEATURED</TableHead>
+            <TableHead>STATUS</TableHead>
             <TableHead>RATING</TableHead>
             <TableHead className='w-[100px]'>ACTIONS</TableHead>
           </TableRow>
@@ -79,6 +83,12 @@ const AdminProductsPage = async (props: {
               </TableCell>
               <TableCell>{product.category}</TableCell>
               <TableCell>{product.stock}</TableCell>
+              <TableCell>
+                <FeaturedToggleButton id={product.id} isFeatured={Boolean(product.isFeatured)} />
+              </TableCell>
+              <TableCell>
+                <PublishToggleButton id={product.id} isPublished={product.isPublished !== false} />
+              </TableCell>
               <TableCell>{product.rating}</TableCell>
               <TableCell className='flex gap-1'>
                 <Button asChild variant='outline' size='sm'>

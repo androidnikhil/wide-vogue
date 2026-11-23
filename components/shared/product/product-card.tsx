@@ -110,45 +110,47 @@ const ProductCard = async ({ product }: { product: Product }) => {
         <div className="p-2.5 sm:p-3 flex flex-col gap-1.5 flex-1 justify-between">
           <div className="space-y-1">
             {/* Assured Brand Tag: ✓ Assured • Madhav Shringaar */}
-            <div className="flex items-center gap-1 text-[11px] font-bold text-neutral-900">
-              <span className="text-emerald-800 text-[9px] font-black bg-emerald-50 px-1 py-0.5 rounded border border-emerald-200/60 leading-none">
+            <div className="flex items-center gap-1 text-[11px] font-bold text-neutral-900 h-4 overflow-hidden">
+              <span className="text-emerald-800 text-[9px] font-black bg-emerald-50 px-1 py-0.5 rounded border border-emerald-200/60 leading-none shrink-0">
                 ✓ Assured
               </span>
               <span className="truncate text-neutral-800 font-semibold">{brandName}</span>
             </div>
 
-            {/* 2-Line Title */}
+            {/* 2-Line Fixed Height Title for Symmetric Card Alignment */}
             <Link href={`/product/${product.slug}`} className="block">
-              <h3 className="text-xs sm:text-sm text-neutral-700 font-normal leading-snug line-clamp-2 hover:text-[#003020] transition-colors min-h-[2rem]">
+              <h3 className="text-xs sm:text-sm text-neutral-700 font-normal leading-snug line-clamp-2 hover:text-[#003020] transition-colors h-8 sm:h-9 overflow-hidden">
                 {product.name}
               </h3>
             </Link>
           </div>
 
           <div className="space-y-1.5 pt-0.5">
-            {/* Flipkart Price Format (Actual data only) */}
-            <div className="flex items-baseline gap-1.5 flex-wrap">
+            {/* Flipkart Price Format (Fixed height to prevent uneven wrapping, no cropping on range) */}
+            <div className="flex items-baseline gap-1 sm:gap-1.5 h-6 overflow-hidden whitespace-nowrap">
               {hasDiscount && (
-                <span className="text-emerald-700 font-bold text-xs sm:text-sm">
+                <span className="text-emerald-700 font-bold text-[11px] sm:text-xs shrink-0">
                   ↓{discount}%
                 </span>
               )}
               {hasDiscount && !isPriceRange && (
-                <span className="line-through text-neutral-400 text-xs">
+                <span className="line-through text-neutral-400 text-[11px] sm:text-xs shrink-0">
                   ₹{numOriginalPrice.toFixed(0)}
                 </span>
               )}
-              <span className="text-neutral-900 font-extrabold text-sm sm:text-base">
+              <span className={`text-neutral-900 font-extrabold whitespace-nowrap ${
+                isPriceRange ? 'text-xs sm:text-sm' : 'text-sm sm:text-base'
+              }`}>
                 {isPriceRange ? `₹${minVariantPrice} – ₹${maxVariantPrice}` : `₹${baseSellingPrice}`}
               </span>
             </div>
 
-            {/* Delivery Badge (Actual data only) */}
-            <div className="flex items-center justify-between text-[10px] text-neutral-500 border-t border-neutral-100 pt-1">
-              <span>
+            {/* Delivery Badge (Single-line guaranteed fit) */}
+            <div className="flex items-center justify-between text-[10px] text-neutral-500 border-t border-neutral-100 pt-1 h-5 overflow-hidden whitespace-nowrap">
+              <span className="truncate">
                 Delivery in <strong className="text-neutral-800 font-semibold">2-4 days</strong>
               </span>
-              <span className="text-[10px] text-emerald-800 font-semibold">
+              <span className="text-[10px] text-emerald-800 font-semibold shrink-0">
                 {baseSellingPrice >= 999 ? 'Free Delivery' : 'Free >₹999'}
               </span>
             </div>
@@ -162,6 +164,7 @@ const ProductCard = async ({ product }: { product: Product }) => {
                 price: product.price.toString(),
                 images: product.images,
                 sizes: product.sizes,
+                colors: (product as any).colors,
                 sizeVariants: (product as any).sizeVariants,
                 stock: product.stock,
               }}
@@ -205,30 +208,33 @@ const ProductCard = async ({ product }: { product: Product }) => {
             </div>
           </div>
           <div>
-            <div className="flex items-baseline gap-2 my-1 flex-wrap">
-              {isPriceRange ? (
-                <div className="flex items-baseline gap-1.5 flex-wrap">
-                  <span className="text-primary text-base md:text-lg font-bold">₹{minVariantPrice} – ₹{maxVariantPrice}</span>
-                  {product.sizes && product.sizes.length > 0 && (
-                    <span className="text-[10px] text-neutral-600 bg-amber-50/80 border border-amber-200/60 font-semibold px-1.5 py-0.5 rounded">
-                      {lang === 'hi' ? `${product.sizes.length} साइज़` : `${product.sizes.length} sizes`}
-                    </span>
-                  )}
-                </div>
-              ) : (
-                <ProductPrice value={baseSellingPrice.toString()} className="text-primary text-base md:text-lg" />
-              )}
-              {hasDiscount && (
-                <>
-                  {!isPriceRange && (
-                    <span className="font-body-sm text-body-sm text-on-surface-variant line-through text-xs opacity-70">₹{originalPrice}</span>
-                  )}
-                  <span className="font-label-sm text-label-sm text-emerald-800 text-[10px] font-bold bg-emerald-50 px-1.5 py-0.5 rounded-sm">
-                    {isPriceRange ? `${lang === 'hi' ? 'तक' : 'Up to'} ${discount}% ${t.common.off}` : `${discount}% ${t.common.off}`}
+            {/* Desktop Price & Badge Row (Fixed height h-8 to guarantee identical card heights) */}
+            {isPriceRange ? (
+              <div className="h-8 flex items-center justify-between gap-1.5 my-1 overflow-hidden whitespace-nowrap">
+                <span className="text-primary text-sm sm:text-base font-bold whitespace-nowrap">
+                  ₹{minVariantPrice} – ₹{maxVariantPrice}
+                </span>
+                {product.sizes && product.sizes.length > 0 && (
+                  <span className="text-[10px] text-neutral-600 bg-amber-50/80 border border-amber-200/60 font-semibold px-1.5 py-0.5 rounded shrink-0 whitespace-nowrap">
+                    {lang === 'hi' ? `${product.sizes.length} साइज़` : `${product.sizes.length} sizes`}
                   </span>
-                </>
-              )}
-            </div>
+                )}
+              </div>
+            ) : (
+              <div className="h-8 flex items-baseline gap-1.5 my-1 overflow-hidden whitespace-nowrap">
+                <ProductPrice value={baseSellingPrice.toString()} className="text-primary text-base font-bold" />
+                {hasDiscount && (
+                  <>
+                    <span className="font-body-sm text-body-sm text-on-surface-variant line-through text-xs opacity-70 shrink-0">
+                      ₹{originalPrice}
+                    </span>
+                    <span className="font-label-sm text-label-sm text-emerald-800 text-[10px] font-bold bg-emerald-50 px-1.5 py-0.5 rounded-sm shrink-0">
+                      {discount}% {t.common.off}
+                    </span>
+                  </>
+                )}
+              </div>
+            )}
             <ProductCardCartButton
               product={{
                 id: product.id,
@@ -237,6 +243,7 @@ const ProductCard = async ({ product }: { product: Product }) => {
                 price: product.price.toString(),
                 images: product.images,
                 sizes: product.sizes,
+                colors: (product as any).colors,
                 sizeVariants: (product as any).sizeVariants,
                 stock: product.stock,
               }}

@@ -2,11 +2,14 @@ import React from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import ProductCard from '@/components/shared/product/product-card';
-import { getAllProducts, getLatestProducts } from '@/lib/actions/product.action';
+import { getAllProducts, getLatestProducts, getFeaturedProducts } from '@/lib/actions/product.action';
 import { getAllBlogPosts } from '@/lib/actions/blog.actions';
+import { getGalleryItems } from '@/lib/actions/gallery.actions';
+import GallerySection from '@/components/shared/home/gallery-section';
 import { getServerTranslations } from '@/lib/i18n/server';
+import { LADDU_GOPAL_SIZE_SET } from '@/lib/constants/sizes';
 
-const productSizes = new Set(['0', '1', '2', '3', '4', '5', '6', '7']);
+const productSizes = LADDU_GOPAL_SIZE_SET;
 
 export const maxDuration = 60;
 
@@ -20,7 +23,7 @@ export default async function Homepage({
   const isHindi = lang === 'hi';
 
   const selectedSize = size && productSizes.has(size) ? size : undefined;
-  const [productsData, blogsRes] = await Promise.all([
+  const [productsData, featuredData, blogsRes, galleryRes] = await Promise.all([
     selectedSize
       ? getAllProducts({
           query: 'all',
@@ -28,17 +31,20 @@ export default async function Homepage({
           size: selectedSize,
         }).then((res) => res.data)
       : getLatestProducts(),
+    getFeaturedProducts().catch(() => []),
     getAllBlogPosts({
       isPublishedOnly: true,
       page: 1,
       limit: 3,
     }),
+    getGalleryItems({ isPublishedOnly: true, limit: 12 }).catch(() => ({
+      success: true,
+      items: [],
+      totalCount: 0,
+    })),
   ]);
 
-  let latestProducts = productsData;
-  
-  // Intercept dummy image data
-  latestProducts = latestProducts.map((p: any) => {
+  const sanitizeProduct = (p: any) => {
     let images = p.images || [];
     let hasSample = images.some((img: any) => img && img.includes('sample-products'));
     
@@ -55,7 +61,16 @@ export default async function Homepage({
       return { ...p, images: [newImg] };
     }
     return p;
-  });
+  };
+
+  const latestProducts = (productsData || []).map(sanitizeProduct);
+  const featuredList = (featuredData || []).map(sanitizeProduct);
+
+  // Guarantee up to 8 products in the featured collection:
+  // Explicitly featured products appear first, seamlessly backfilled with latest published products
+  const featuredIds = new Set(featuredList.map((p: any) => p.id));
+  const backfill = latestProducts.filter((p: any) => !featuredIds.has(p.id));
+  const featuredProducts = [...featuredList, ...backfill].slice(0, 8);
 
   const latestBlogs = blogsRes.posts || [];
 
@@ -75,16 +90,16 @@ export default async function Homepage({
         <span className="material-symbols-outlined absolute bottom-40 left-[40%] text-4xl text-[#0F6F74]/30 -rotate-12" style={{ fontVariationSettings: "'FILL' 1" }}>spa</span>
         <span className="material-symbols-outlined absolute top-40 right-[15%] text-6xl text-rose-300/40 rotate-45" style={{ fontVariationSettings: "'FILL' 1" }}>emoji_nature</span>
         
-        <div className="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-12 items-center relative z-20">
+        <div className="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-center relative z-20">
           
           {/* LEFT: Expressive Typography */}
-          <div className="lg:col-span-5 flex flex-col items-start text-left z-30 pt-10">
-            <div className="inline-flex items-center gap-3 bg-white/70 backdrop-blur-md px-6 py-2 rounded-full border border-white/40 shadow-sm mb-8 transform -rotate-2">
+          <div className="lg:col-span-6 xl:col-span-6 flex flex-col items-start text-left z-30 pt-4 lg:pt-0">
+            <div className="inline-flex items-center gap-3 bg-white/70 backdrop-blur-md px-6 py-2 rounded-full border border-white/40 shadow-sm mb-6 transform -rotate-2">
               <span className="w-2 h-2 rounded-full bg-[#C88A20] animate-ping"></span>
               <span className="font-bold text-xs uppercase tracking-[0.2em] text-[#003020]">{t.home.divineEssentials}</span>
             </div>
             
-            <h1 className="text-4xl sm:text-5xl md:text-5xl lg:text-6xl xl:text-[5.5rem] text-[#003020] font-bold tracking-tight leading-[1.05] md:leading-[1] lg:leading-[0.95] font-serif mb-6 relative z-10 drop-shadow-sm">
+            <h1 className="text-4xl sm:text-5xl md:text-5xl lg:text-5xl xl:text-6xl text-[#003020] font-bold tracking-tight leading-[1.1] md:leading-[1.05] lg:leading-[1] font-serif mb-6 relative z-10 drop-shadow-sm">
               {isHindi ? (
                 <>
                   सजाएं अपने <br />
@@ -113,32 +128,32 @@ export default async function Homepage({
           </div>
 
           {/* RIGHT: Floating Artwork & Organic Layout */}
-          <div className="lg:col-span-7 relative h-[420px] sm:h-[500px] lg:h-[750px] w-full flex justify-center lg:justify-end items-center mt-6 lg:mt-0">
+          <div className="lg:col-span-6 xl:col-span-6 relative h-[420px] sm:h-[500px] lg:h-[620px] xl:h-[680px] w-full flex justify-center items-center mt-6 lg:mt-0">
             {/* Organic Blob Background for Image - Hardware Accelerated */}
-            <div className="absolute w-[90%] h-[90%] bg-gradient-to-tr from-[#E6C16A] to-[#FDE8DF] rounded-[40%_60%_70%_30%/40%_50%_60%_50%] opacity-50 blur-xl pointer-events-none"></div>
-            <div className="absolute w-[80%] h-[80%] bg-[#0F6F74] rounded-[60%_40%_30%_70%/60%_30%_70%_40%] opacity-20 blur-2xl pointer-events-none"></div>
+            <div className="absolute w-[95%] h-[95%] bg-gradient-to-tr from-[#E6C16A] to-[#FDE8DF] rounded-[40%_60%_70%_30%/40%_50%_60%_50%] opacity-50 blur-xl pointer-events-none"></div>
+            <div className="absolute w-[85%] h-[85%] bg-[#0F6F74] rounded-[60%_40%_30%_70%/60%_30%_70%_40%] opacity-20 blur-2xl pointer-events-none"></div>
 
-            {/* The Main Artwork - Breaking out slightly */}
-            <div className="relative w-full lg:w-[110%] h-[110%] ml-auto z-20 flex items-center justify-center transform lg:translate-x-12">
-              <div className="w-[85%] h-[85%] relative rounded-[3rem] lg:rounded-[6rem] overflow-visible shadow-2xl rotate-2 hover:rotate-0 active:rotate-0 transition-transform duration-700 bg-white p-3 border-4 border-white/60">
+            {/* The Main Artwork */}
+            <div className="relative w-full h-full z-20 flex items-center justify-center">
+              <div className="w-[90%] sm:w-[85%] lg:w-[92%] xl:w-[88%] aspect-square relative rounded-[3rem] lg:rounded-[5.5rem] overflow-visible shadow-2xl rotate-2 hover:rotate-0 active:rotate-0 transition-transform duration-700 bg-white p-3 border-4 border-white/60">
                 <Image
                   src="/images/devotional/hero_krishna.webp"
                   alt="Divine Kanha Artwork" 
-                  className="w-full h-full object-cover rounded-[2.5rem] lg:rounded-[5.5rem]"
+                  className="w-full h-full object-cover rounded-[2.5rem] lg:rounded-[5rem]"
                   width={900}
                   height={900}
                   priority
                   loading="eager"
                   fetchPriority="high"
-                  sizes="(max-width: 640px) 90vw, (max-width: 1024px) 60vw, 650px"
+                  sizes="(max-width: 640px) 90vw, (max-width: 1024px) 50vw, 600px"
                 />
                 
                 {/* Floating Detail Elements bursting from the frame */}
-                <div className="absolute -bottom-8 -left-8 w-32 h-32 bg-white rounded-full flex items-center justify-center p-2 shadow-xl border-4 border-[#FBF7EE] transform -rotate-12 z-30">
+                <div className="absolute -bottom-6 -left-6 sm:-bottom-8 sm:-left-8 w-24 h-24 sm:w-32 sm:h-32 bg-white rounded-full flex items-center justify-center p-2 shadow-xl border-4 border-[#FBF7EE] transform -rotate-12 z-30">
                    <Image src="/images/devotional/mukut.webp" className="w-full h-full object-cover rounded-full" alt="Mukut Detail" width={180} height={180} sizes="128px" loading="lazy" />
                 </div>
                 
-                <div className="absolute -top-10 -right-10 w-28 h-28 bg-[#FDFBF7] rounded-[2rem] flex items-center justify-center p-2 shadow-lg border-2 border-[#E6C16A]/50 transform rotate-12 z-30">
+                <div className="absolute -top-8 -right-8 sm:-top-10 sm:-right-10 w-22 h-22 sm:w-28 sm:h-28 bg-[#FDFBF7] rounded-[2rem] flex items-center justify-center p-2 shadow-lg border-2 border-[#E6C16A]/50 transform rotate-12 z-30">
                    <Image src="/images/devotional/bansuri.webp" className="w-full h-full object-cover rounded-[1.5rem]" alt="Bansuri Detail" width={180} height={180} sizes="112px" loading="lazy" />
                 </div>
               </div>
@@ -277,8 +292,8 @@ export default async function Homepage({
         </div>
         
         <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-6 md:gap-8">
-          {latestProducts && latestProducts.length > 0 ? (
-            latestProducts.slice(0, 8).map((product: any) => (
+          {featuredProducts && featuredProducts.length > 0 ? (
+            featuredProducts.slice(0, 8).map((product: any) => (
                 <div key={product.id} className="w-full transform hover:-translate-y-2 transition-transform duration-300">
                   <ProductCard product={product} />
                 </div>
@@ -357,12 +372,29 @@ export default async function Homepage({
               { name: t.home.festivals, query: 'Festivals', img: '/images/devotional/mukut.webp', color: 'bg-[#E6C16A]' },
               { name: t.home.specialDarshan, query: 'Special Darshan', img: '/images/devotional/complete_shringar.webp', color: 'bg-[#FDE8DF]' }
             ].map((occ) => (
-              <Link key={occ.query} href={`/search?q=${encodeURIComponent(occ.query)}`} className="group block relative h-64 md:h-80 rounded-[2rem] overflow-hidden shadow-lg hover:-translate-y-3 active:scale-[0.98] transition-all duration-300">
-                <Image src={occ.img} className="absolute inset-0 w-full h-full object-cover opacity-70 group-hover:opacity-100 group-hover:scale-110 group-active:opacity-100 group-active:scale-110 transition-all duration-700" alt={occ.name} width={800} height={800} sizes="(max-width: 768px) 50vw, 25vw" loading="lazy" />
-                <div className={`absolute inset-0 bg-gradient-to-t ${occ.color}/90 via-transparent to-transparent`}></div>
-                <div className="absolute bottom-6 left-0 w-full text-center px-4">
-                   <h3 className="text-white font-bold font-serif text-xl md:text-2xl drop-shadow-md">{occ.name}</h3>
-                   <span className="text-white/80 text-sm mt-1 opacity-0 group-hover:opacity-100 transition-opacity">{t.home.explore}</span>
+              <Link
+                key={occ.query}
+                href={`/search?q=${encodeURIComponent(occ.query)}`}
+                className="group block relative h-64 md:h-80 rounded-[2rem] overflow-hidden shadow-xl hover:-translate-y-2 active:scale-[0.98] transition-all duration-500 border border-white/20 hover:border-white/50"
+              >
+                <Image
+                  src={occ.img}
+                  className="absolute inset-0 w-full h-full object-cover opacity-100 brightness-[1.02] contrast-[1.03] group-hover:scale-105 group-active:scale-105 transition-transform duration-700 ease-out"
+                  alt={occ.name}
+                  width={800}
+                  height={800}
+                  sizes="(max-width: 768px) 50vw, 25vw"
+                  loading="lazy"
+                />
+                {/* Subtle bottom-only gradient for crisp text contrast without darkening the artwork */}
+                <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/25 to-transparent transition-opacity duration-300"></div>
+                <div className="absolute bottom-5 left-0 w-full text-center px-3 space-y-1">
+                  <h3 className="text-white font-bold font-serif text-xl md:text-2xl drop-shadow-[0_2px_4px_rgba(0,0,0,0.8)]">
+                    {occ.name}
+                  </h3>
+                  <span className="inline-flex items-center gap-1 text-[#F3D98F] text-xs font-semibold uppercase tracking-wider opacity-90 group-hover:opacity-100 group-hover:translate-x-0.5 transition-all">
+                    {t.home.explore} →
+                  </span>
                 </div>
               </Link>
             ))}
@@ -496,25 +528,15 @@ export default async function Homepage({
         </div>
       </section>
 
-      {/* 10. MOMENTS OF SEVA */}
-      <section className="py-24 max-w-7xl mx-auto px-6 md:px-12 bg-white rounded-[4rem] my-12 shadow-sm border border-[#003020]/5">
-        <div className="text-center mb-16">
-          <h2 className="text-4xl md:text-6xl font-serif text-[#003020] font-bold mb-4">{t.home.momentsOfSeva}</h2>
-          <p className="text-[#003020]/60 text-lg">{t.home.momentsSubtitle}</p>
-        </div>
-        
-        <div className="grid grid-cols-1 gap-5 md:grid-cols-3 md:gap-6">
-           <div className="group relative aspect-[4/3] overflow-hidden rounded-[1.75rem] border border-[#E6C16A]/20 bg-[#FBF7EE] shadow-md">
-             <Image src="/images/devotional/kanhas_world.webp" className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105 group-active:scale-105" alt="Kanha's world of seva" width={900} height={700} sizes="(max-width: 768px) 100vw, 33vw" loading="lazy" />
-           </div>
-           <div className="group relative aspect-[4/3] overflow-hidden rounded-[1.75rem] border border-[#E6C16A]/20 bg-[#E8F3EE] shadow-md">
-             <Image src="/images/devotional/bansuri.webp" className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105 group-active:scale-105" alt="Decorative bansuri" width={900} height={700} sizes="(max-width: 768px) 100vw, 33vw" loading="lazy" />
-           </div>
-           <div className="group relative aspect-[4/3] overflow-hidden rounded-[1.75rem] border border-[#E6C16A]/20 bg-[#FDE8DF] shadow-md">
-             <Image src="/images/devotional/mala.webp" className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105 group-active:scale-105" alt="Decorative mala" width={900} height={700} sizes="(max-width: 768px) 100vw, 33vw" loading="lazy" />
-           </div>
-        </div>
-      </section>
+      {/* 10. MOMENTS OF SEVA — HOMEPAGE DEVOTIONAL GALLERY & REELS */}
+      <GallerySection
+        items={galleryRes?.items || []}
+        title={t.home.momentsOfSeva}
+        subtitle={t.home.momentsSubtitle}
+        layout="carousel"
+        totalCount={galleryRes?.totalCount}
+        viewAllHref="/gallery"
+      />
 
       {/* 11. TESTIMONIALS */}
       <section className="py-24 bg-[#E8F3EE]">

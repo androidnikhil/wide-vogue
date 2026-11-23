@@ -1,13 +1,15 @@
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useMemo } from 'react';
 import { createPortal } from 'react-dom';
 import Image from 'next/image';
 import { cn } from '@/lib/utils';
 import { Maximize2, X, ChevronLeft, ChevronRight, ArrowLeft } from 'lucide-react';
+import { getCleanImageUrl, getImageColor, getColorDisplayName } from '@/lib/utils/color-utils';
 
 const Productimages = ({ images }: { images: string[] }) => {
   const [current, setCurrent] = useState(0);
+  const [activeColor, setActiveColor] = useState<string | null>(null);
   const [isLightboxOpen, setIsLightboxOpen] = useState(false);
   const [mounted, setMounted] = useState(false);
   const [isDesktop, setIsDesktop] = useState(false);
@@ -23,7 +25,41 @@ const Productimages = ({ images }: { images: string[] }) => {
     return () => media.removeEventListener('change', handler);
   }, []);
 
-  const safeImages = images && images.length > 0 ? images : ['/images/devotional/complete_shringar.webp'];
+  // Listen for color selection changes from AddToCart component
+  useEffect(() => {
+    const handleColorChange = (e: any) => {
+      const color = e.detail?.color;
+      if (color) {
+        setActiveColor(color);
+        setCurrent(0);
+      }
+    };
+    window.addEventListener('product-color-changed', handleColorChange);
+    return () => window.removeEventListener('product-color-changed', handleColorChange);
+  }, []);
+
+  // Filter images dynamically when a color is chosen
+  const safeImages = useMemo(() => {
+    if (!images || images.length === 0) return ['/images/devotional/complete_shringar.webp'];
+    if (!activeColor) return images;
+
+    const targetClean = getColorDisplayName(activeColor).trim().toLowerCase();
+    const matched = images.filter((img) => {
+      const tag = getImageColor(img);
+      if (!tag) return true; // untagged general images stay visible
+      const tagClean = getColorDisplayName(tag).trim().toLowerCase();
+      return tagClean === targetClean || targetClean.includes(tagClean) || tagClean.includes(targetClean);
+    });
+
+    return matched.length > 0 ? matched : images;
+  }, [images, activeColor]);
+
+  // Prevent index overflow if filtered images array shrinks
+  useEffect(() => {
+    if (current >= safeImages.length) {
+      setCurrent(0);
+    }
+  }, [safeImages.length, current]);
 
   const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
     if (!isDesktop) return;
@@ -79,7 +115,7 @@ const Productimages = ({ images }: { images: string[] }) => {
         onMouseMove={handleMouseMove}
       >
         <Image
-          src={safeImages[current]}
+          src={getCleanImageUrl(safeImages[current])}
           alt="Product divine shringaar view"
           width={1000}
           height={1000}
@@ -143,7 +179,7 @@ const Productimages = ({ images }: { images: string[] }) => {
               )}
             >
               <Image
-                src={image}
+                src={getCleanImageUrl(image)}
                 alt={`Thumbnail ${index + 1}`}
                 width={100}
                 height={100}
@@ -219,7 +255,7 @@ const Productimages = ({ images }: { images: string[] }) => {
 
             <div className="relative max-h-[82vh] max-w-[92vw] flex items-center justify-center">
               <Image
-                src={safeImages[current]}
+                src={getCleanImageUrl(safeImages[current])}
                 alt="Full-size divine product view"
                 width={1600}
                 height={1600}

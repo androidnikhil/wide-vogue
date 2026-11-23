@@ -121,7 +121,7 @@ export default async function UserAccountPage() {
           icon: ShieldCheck,
         },
         {
-          title: 'Size Chart Guide (0-6 No.)',
+          title: 'Size Chart Guide (0-10 No.)',
           subtitle: 'Detailed Laddu Gopal Ji idol height & poshak diameter chart',
           href: '/size-chart',
           icon: Ruler,

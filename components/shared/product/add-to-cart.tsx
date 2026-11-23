@@ -10,6 +10,8 @@ import { useState, useTransition, useEffect } from "react";
 import { useLanguage } from "@/lib/i18n/language-context";
 import Link from "next/link";
 import WishlistButton from "./wishlist-button";
+import { getColorHex, getColorDisplayName } from "@/lib/utils/color-utils";
+import { sortSizesNumerically } from "@/lib/constants/sizes";
 
 export interface SizeVariantItem {
   size: string;
@@ -18,27 +20,6 @@ export interface SizeVariantItem {
   stock?: number;
   colors?: string[];
 }
-
-
-const COLOR_OPTIONS = [
-  { name: 'Yellow', hex: '#FFD700' },
-  { name: 'Red', hex: '#E53E3E' },
-  { name: 'Green', hex: '#38A169' },
-  { name: 'Pink', hex: '#ED64A6' },
-  { name: 'Orange', hex: '#DD6B20' },
-  { name: 'Sky Blue', hex: '#63B3ED' },
-  { name: 'Dark Blue', hex: '#2B6CB0' },
-  { name: 'White', hex: '#F7FAFC' },
-  { name: 'Purple', hex: '#805AD5' },
-  { name: 'Multicolor', hex: 'linear-gradient(135deg, #FFD700, #E53E3E, #38A169, #2B6CB0)' },
-  { name: 'Gold', hex: '#D69E2E' },
-];
-
-const getColorHex = (name: string): string => {
-  const clean = name.toLowerCase().trim();
-  const match = COLOR_OPTIONS.find((c) => c.name.toLowerCase() === clean);
-  return match ? match.hex : '#A0AEC0';
-};
 
 export interface AddToCartProps {
   cart?: Cart;
@@ -65,10 +46,11 @@ export default function AddToCart({
   const isHindi = language === "hi";
 
   const cleanSize = (s?: string) => (s ? s.toLowerCase().replace(/no\.?/gi, "").trim() : "");
+  const sortedSizes = sizes && sizes.length > 0 ? sortSizesNumerically(sizes) : sizes;
 
   // Determine initial selected size
   const [selectedSize, setSelectedSize] = useState<string | undefined>(
-    sizes && sizes.length > 0 ? sizes[0] : undefined
+    sortedSizes && sortedSizes.length > 0 ? sortedSizes[0] : undefined
   );
 
   // Size variant lookup
@@ -96,6 +78,17 @@ export default function AddToCart({
       setSelectedColor(undefined);
     }
   }, [selectedSize, activeVariant]);
+
+  // Sync selected color with ProductImages component
+  useEffect(() => {
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(
+        new CustomEvent('product-color-changed', {
+          detail: { color: selectedColor || null },
+        })
+      );
+    }
+  }, [selectedColor]);
 
   // Dynamic price calculation
   const variantPrice = activeVariant && Number(activeVariant.price) > 0 ? Number(activeVariant.price) : 0;
@@ -199,23 +192,23 @@ export default function AddToCart({
       </div>
 
       {/* Size Selector */}
-      {sizes && sizes.length > 0 && (
+      {sortedSizes && sortedSizes.length > 0 && (
         <div className="mb-6 flex flex-col gap-2.5">
           <div className="flex justify-between items-center text-xs">
             <span className="font-bold text-[#003020] uppercase tracking-wide flex items-center gap-1.5">
               <span className="h-2 w-2 rounded-full bg-[#C88A20]"></span>
-              {isHindi ? "गोपाल जी का नाप चुनें (0-6 नं.)" : "Select Gopal Ji Size (0-6 No.)"}
+              {isHindi ? "गोपाल जी का नाप चुनें (0-10 नं.)" : "Select Gopal Ji Size (0-10 No.)"}
             </span>
             <Link
               href="/size-chart"
               className="text-[#0F6F74] hover:text-[#0a4b4e] font-semibold flex items-center gap-1 hover:underline text-[11px]"
             >
               <Ruler className="w-3.5 h-3.5" />
-              {isHindi ? "नाप तालिका (0-6 नं.)" : "Size Guide (0-6 No.)"}
+              {isHindi ? "नाप तालिका (0-10 नं.)" : "Size Guide (0-10 No.)"}
             </Link>
           </div>
           <div className="flex flex-wrap gap-2">
-            {sizes.map((size) => {
+            {sortedSizes.map((size) => {
               const v = getVariant(size);
               const isSelected = selectedSize === size;
               const displayLabel = isHindi
@@ -260,7 +253,7 @@ export default function AddToCart({
             <span className="h-2 w-2 rounded-full bg-[#0F6F74]"></span>
             <span>{isHindi ? "रंग चुनें" : "Select Color"}:</span>
             <span className="font-semibold text-neutral-600 normal-case ml-1">
-              {selectedColor || availableColors[0]}
+              {getColorDisplayName(selectedColor || availableColors[0])}
             </span>
           </div>
           <div className="flex flex-wrap gap-2">
@@ -282,7 +275,7 @@ export default function AddToCart({
                     className="w-3.5 h-3.5 rounded-full border border-black/20 shrink-0"
                     style={{ background: hex }}
                   />
-                  <span>{color}</span>
+                  <span>{getColorDisplayName(color)}</span>
                 </button>
               );
             })}

@@ -52,179 +52,302 @@ export async function getProductById(productId: string) {
     return convertToPlainObject(data) as unknown as Product;
   }
   
-  // Get all products
-  export async function getAllProducts({
-    query,
-    limit = PAGE_SIZE,
-    page,
-    category,
-    price,
-    rating,
-    sort,
-    size,
-    isPublished,
-  }: {
-    query: string;
-    limit?: number;
-    page: number;
-    category?: string;
-    price?: string;
-    rating?: string;
-    sort?: string;
-    size?: string;
-    isPublished?: boolean;
-  }) {
-    // Split query into words to allow partial matches (e.g., "laddu gopal" matching "Laadu Gopal" because "Gopal" matches)
-    const queryWords = query && query !== 'all' ? query.split(' ').filter(w => w.length > 1) : [];
+const STOP_WORDS = new Set([
+  'for', 'the', 'and', 'with', 'in', 'of', 'to', 'a', 'an', 'at', 'on', 'by', 'from', 'ji', 'shri', 'sri', 'shree'
+]);
 
-    // Query filter
-    const queryFilter: Prisma.ProductWhereInput =
-      queryWords.length > 0
-        ? {
-            OR: queryWords.flatMap((word) => [
-              { name: { contains: word, mode: 'insensitive' } as Prisma.StringFilter },
-              { category: { contains: word, mode: 'insensitive' } as Prisma.StringFilter },
-            ]),
-          }
-        : {};
-  
-    // Category filter with parent-category / family matching
-    let categoryFilter: Prisma.ProductWhereInput = {};
-    if (category && category !== 'all') {
-      const catLower = category.toLowerCase().trim();
-      if (catLower === 'poshak') {
-        categoryFilter = {
-          OR: [
-            { category: { equals: 'Poshak', mode: 'insensitive' } },
-            { category: { contains: 'Poshak', mode: 'insensitive' } },
-          ],
-        };
-      } else if (catLower === 'mukut & bansuri') {
-        categoryFilter = {
-          OR: [
-            { category: { contains: 'Mukut', mode: 'insensitive' } },
-            { category: { contains: 'Pagdi', mode: 'insensitive' } },
-            { category: { contains: 'Bansuri', mode: 'insensitive' } },
-          ],
-        };
-      } else if (catLower === 'mukut & pagdi' || catLower === 'mukut' || catLower === 'pagdi') {
-        categoryFilter = {
-          OR: [
-            { category: { contains: 'Mukut', mode: 'insensitive' } },
-            { category: { contains: 'Pagdi', mode: 'insensitive' } },
-          ],
-        };
-      } else if (catLower === 'bansuri') {
-        categoryFilter = {
-          category: { contains: 'Bansuri', mode: 'insensitive' },
-        };
-      } else if (catLower === 'jewellery & mala') {
-        categoryFilter = {
-          OR: [
-            { category: { contains: 'Jewellery', mode: 'insensitive' } },
-            { category: { contains: 'Mala', mode: 'insensitive' } },
-            { category: { contains: 'Haar', mode: 'insensitive' } },
-          ],
-        };
-      } else if (catLower === 'festive sets') {
-        categoryFilter = {
-          OR: [
-            { category: { contains: 'Festive', mode: 'insensitive' } },
-            { category: { contains: 'Combo', mode: 'insensitive' } },
-            { category: { contains: 'Shringar', mode: 'insensitive' } },
-          ],
-        };
-      } else if (catLower === 'seva essentials') {
-        categoryFilter = {
-          OR: [
-            { category: { contains: 'Seva', mode: 'insensitive' } },
-            { category: { contains: 'Essentials', mode: 'insensitive' } },
-            { category: { contains: 'Attar', mode: 'insensitive' } },
-            { category: { contains: 'Itra', mode: 'insensitive' } },
-            { category: { contains: 'Puja', mode: 'insensitive' } },
-          ],
-        };
-      } else if (catLower === 'singhasan') {
-        categoryFilter = {
-          OR: [
-            { category: { contains: 'Singhasan', mode: 'insensitive' } },
-            { category: { contains: 'Jhula', mode: 'insensitive' } },
-            { category: { contains: 'Bed', mode: 'insensitive' } },
-          ],
-        };
-      } else {
-        categoryFilter = { category: { equals: category, mode: 'insensitive' } };
-      }
+const GENERIC_DOMAIN_WORDS = new Set([
+  'laddu', 'laddoo', 'gopal', 'gopala', 'poshak', 'poshaks', 'dress', 'dresses', 'kanha', 'bal', 'thakurji', 'bhagwan', 'krishna'
+]);
+
+// Get all products
+export async function getAllProducts({
+  query,
+  limit = PAGE_SIZE,
+  page,
+  category,
+  price,
+  rating,
+  sort,
+  size,
+  isPublished,
+}: {
+  query: string;
+  limit?: number;
+  page: number;
+  category?: string;
+  price?: string;
+  rating?: string;
+  sort?: string;
+  size?: string;
+  isPublished?: boolean;
+}) {
+  // Category filter with parent-category / family matching
+  let categoryFilter: Prisma.ProductWhereInput = {};
+  if (category && category !== 'all') {
+    const catLower = category.toLowerCase().trim();
+    if (catLower === 'poshak') {
+      categoryFilter = {
+        OR: [
+          { category: { equals: 'Poshak', mode: 'insensitive' } },
+          { category: { contains: 'Poshak', mode: 'insensitive' } },
+        ],
+      };
+    } else if (catLower === 'mukut & bansuri') {
+      categoryFilter = {
+        OR: [
+          { category: { contains: 'Mukut', mode: 'insensitive' } },
+          { category: { contains: 'Pagdi', mode: 'insensitive' } },
+          { category: { contains: 'Bansuri', mode: 'insensitive' } },
+        ],
+      };
+    } else if (catLower === 'mukut & pagdi' || catLower === 'mukut' || catLower === 'pagdi') {
+      categoryFilter = {
+        OR: [
+          { category: { contains: 'Mukut', mode: 'insensitive' } },
+          { category: { contains: 'Pagdi', mode: 'insensitive' } },
+        ],
+      };
+    } else if (catLower === 'bansuri') {
+      categoryFilter = {
+        category: { contains: 'Bansuri', mode: 'insensitive' },
+      };
+    } else if (catLower === 'jewellery & mala') {
+      categoryFilter = {
+        OR: [
+          { category: { contains: 'Jewellery', mode: 'insensitive' } },
+          { category: { contains: 'Mala', mode: 'insensitive' } },
+          { category: { contains: 'Haar', mode: 'insensitive' } },
+        ],
+      };
+    } else if (catLower === 'festive sets') {
+      categoryFilter = {
+        OR: [
+          { category: { contains: 'Festive', mode: 'insensitive' } },
+          { category: { contains: 'Combo', mode: 'insensitive' } },
+          { category: { contains: 'Shringar', mode: 'insensitive' } },
+        ],
+      };
+    } else if (catLower === 'seva essentials') {
+      categoryFilter = {
+        OR: [
+          { category: { contains: 'Seva', mode: 'insensitive' } },
+          { category: { contains: 'Essentials', mode: 'insensitive' } },
+          { category: { contains: 'Attar', mode: 'insensitive' } },
+          { category: { contains: 'Itra', mode: 'insensitive' } },
+          { category: { contains: 'Puja', mode: 'insensitive' } },
+        ],
+      };
+    } else if (catLower === 'singhasan') {
+      categoryFilter = {
+        OR: [
+          { category: { contains: 'Singhasan', mode: 'insensitive' } },
+          { category: { contains: 'Jhula', mode: 'insensitive' } },
+          { category: { contains: 'Bed', mode: 'insensitive' } },
+        ],
+      };
+    } else {
+      categoryFilter = { category: { equals: category, mode: 'insensitive' } };
     }
-  
-    // Price filter
-    const priceFilter: Prisma.ProductWhereInput =
-      price && price !== 'all'
-        ? {
-            price: {
-              gte: Number(price.split('-')[0]),
-              lte: Number(price.split('-')[1]),
-            },
-          }
-        : {};
-  
-    // Rating filter
-    const ratingFilter =
-      rating && rating !== 'all'
-        ? {
-            rating: {
-              gte: Number(rating),
-            },
-          }
-        : {};
-        
-    // Size filter (supports both "2" and "2 No." formats)
-    const normalizedSize =
-      size && size !== 'all'
-        ? size.toLowerCase().replace(/no\.?/gi, '').replace(/\+/g, '').trim()
-        : '';
-    const sizeFilter = normalizedSize && size
+  }
+
+  // Price filter
+  const priceFilter: Prisma.ProductWhereInput =
+    price && price !== 'all'
       ? {
-          sizes: {
-            hasSome: Array.from(
-              new Set([normalizedSize, `${normalizedSize} No.`, `${normalizedSize} no.`, size])
-            ),
+          price: {
+            gte: Number(price.split('-')[0]),
+            lte: Number(price.split('-')[1]),
           },
         }
       : {};
-    const publishedFilter = isPublished !== undefined ? { isPublished } : {};
-  
-    const data = await prisma.product.findMany({
-      where: {
-        ...queryFilter,
-        ...categoryFilter,
-        ...priceFilter,
-        ...ratingFilter,
-        ...sizeFilter,
-        ...publishedFilter,
-      },
-      orderBy:
-        sort === 'lowest'
-          ? { price: 'asc' }
-          : sort === 'highest'
-          ? { price: 'desc' }
-          : sort === 'rating'
-          ? { rating: 'desc' }
-          : { createdAt: 'desc' },
-      skip: (page - 1) * limit,
-      take: limit,
-    });
-  
-    const dataCount = await prisma.product.count({
-      where: {
-        ...queryFilter,
-        ...categoryFilter,
-        ...priceFilter,
-        ...ratingFilter,
-        ...sizeFilter,
-        ...publishedFilter,
+
+  // Rating filter
+  const ratingFilter =
+    rating && rating !== 'all'
+      ? {
+          rating: {
+            gte: Number(rating),
+          },
+        }
+      : {};
+      
+  // Size filter (supports both "2" and "2 No." formats)
+  const normalizedSize =
+    size && size !== 'all'
+      ? size.toLowerCase().replace(/no\.?/gi, '').replace(/\+/g, '').trim()
+      : '';
+  const sizeFilter = normalizedSize && size
+    ? {
+        sizes: {
+          hasSome: Array.from(
+            new Set([normalizedSize, `${normalizedSize} No.`, `${normalizedSize} no.`, size])
+          ),
+        },
       }
-    });
+    : {};
+  const publishedFilter = isPublished !== undefined ? { isPublished } : {};
+
+  // Build array of secondary filters to combine cleanly without OR-collisions
+  const baseConditions: Prisma.ProductWhereInput[] = [];
+  if (Object.keys(categoryFilter).length > 0) baseConditions.push(categoryFilter);
+  if (Object.keys(priceFilter).length > 0) baseConditions.push(priceFilter);
+  if (Object.keys(ratingFilter).length > 0) baseConditions.push(ratingFilter);
+  if (Object.keys(sizeFilter).length > 0) baseConditions.push(sizeFilter);
+  if (Object.keys(publishedFilter).length > 0) baseConditions.push(publishedFilter);
+
+  const buildWhereWithQuery = (qFilter?: Prisma.ProductWhereInput): Prisma.ProductWhereInput => {
+    if (!qFilter || Object.keys(qFilter).length === 0) {
+      return baseConditions.length > 0 ? { AND: baseConditions } : {};
+    }
+    return { AND: [qFilter, ...baseConditions] };
+  };
+
+  // Smart Search Query Filter with Multi-Tier Precision
+  const trimmedQuery = query && query !== 'all' ? query.trim() : '';
+  let queryFilter: Prisma.ProductWhereInput = {};
+
+  if (trimmedQuery) {
+    // 1. Check for Product ID search (e.g., #C4A94E77, C4A94E77, or full UUID)
+    const cleanHex = trimmedQuery.replace(/^#/, '').toLowerCase().trim();
+    let idMatches: string[] = [];
+
+    if (/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(cleanHex)) {
+      idMatches = [cleanHex];
+    } else if (/^[0-9a-f]{6,8}$/.test(cleanHex)) {
+      try {
+        const rows = await prisma.$queryRaw<Array<{ id: string }>>`
+          SELECT id FROM "Product" WHERE id::text ILIKE ${cleanHex + '%'} LIMIT 10
+        `;
+        idMatches = rows.map((r) => r.id);
+      } catch {
+        // Fallback silently to text search if queryRaw encounters an issue
+      }
+    }
+
+    if (idMatches.length > 0) {
+      queryFilter = {
+        OR: [
+          { id: { in: idMatches } },
+          { name: { contains: trimmedQuery, mode: 'insensitive' } },
+        ],
+      };
+    } else {
+      // 2. Intelligent Keyword & Phrase Search
+      const rawWords = trimmedQuery
+        .split(/[\s,.-]+/)
+        .map((w) => w.trim())
+        .filter((w) => w.length > 1 || /^\d+$/.test(w));
+
+      const filteredWords = rawWords.filter((w) => !STOP_WORDS.has(w.toLowerCase()));
+      const effectiveWords = Array.from(
+        new Set(filteredWords.length > 0 ? filteredWords : rawWords)
+      );
+      const specificWords = effectiveWords.filter(
+        (w) => !GENERIC_DOMAIN_WORDS.has(w.toLowerCase())
+      );
+
+      const buildTermsAndFilter = (terms: string[]): Prisma.ProductWhereInput => {
+        if (terms.length === 0) return {};
+        return {
+          AND: terms.map((term) => ({
+            OR: [
+              { name: { contains: term, mode: 'insensitive' } as Prisma.StringFilter },
+              { slug: { contains: term, mode: 'insensitive' } as Prisma.StringFilter },
+              { category: { contains: term, mode: 'insensitive' } as Prisma.StringFilter },
+              { description: { contains: term, mode: 'insensitive' } as Prisma.StringFilter },
+            ],
+          })),
+        };
+      };
+
+      // Tier A: Exact full phrase match (highest confidence)
+      const exactPhraseFilter: Prisma.ProductWhereInput = {
+        OR: [
+          { name: { contains: trimmedQuery, mode: 'insensitive' } },
+          { slug: { contains: trimmedQuery.toLowerCase().replace(/\s+/g, '-'), mode: 'insensitive' } },
+          { description: { contains: trimmedQuery, mode: 'insensitive' } },
+        ],
+      };
+
+      // Tier B: AND match across all effective words
+      const allWordsFilter = buildTermsAndFilter(effectiveWords);
+
+      // Tier C: AND match across specific/distinctive words (bypassing generic terms like Laddu, Gopal, Poshak)
+      const specificWordsFilter =
+        specificWords.length > 0 && specificWords.length < effectiveWords.length
+          ? buildTermsAndFilter(specificWords)
+          : null;
+
+      try {
+        // Check if exact phrase has results
+        const exactCount = await prisma.product.count({
+          where: buildWhereWithQuery(exactPhraseFilter),
+        });
+
+        if (exactCount > 0) {
+          queryFilter = exactPhraseFilter;
+        } else {
+          // Check if all words AND has results
+          const allWordsCount = await prisma.product.count({
+            where: buildWhereWithQuery(allWordsFilter),
+          });
+
+          if (allWordsCount > 0) {
+            queryFilter = allWordsFilter;
+          } else if (specificWordsFilter) {
+            // Check if specific/distinctive terms AND has results
+            const specificCount = await prisma.product.count({
+              where: buildWhereWithQuery(specificWordsFilter),
+            });
+
+            if (specificCount > 0) {
+              queryFilter = specificWordsFilter;
+            } else {
+              // Tier D: Fallback OR across specific words
+              queryFilter = {
+                OR: specificWords.flatMap((word) => [
+                  { name: { contains: word, mode: 'insensitive' } as Prisma.StringFilter },
+                  { category: { contains: word, mode: 'insensitive' } as Prisma.StringFilter },
+                ]),
+              };
+            }
+          } else {
+            // Tier E: Fallback OR across effective words
+            queryFilter = {
+              OR: effectiveWords.flatMap((word) => [
+                { name: { contains: word, mode: 'insensitive' } as Prisma.StringFilter },
+                { category: { contains: word, mode: 'insensitive' } as Prisma.StringFilter },
+              ]),
+            };
+          }
+        }
+      } catch {
+        // Safe fallback if count checks fail
+        queryFilter = allWordsFilter;
+      }
+    }
+  }
+
+  const finalWhere = buildWhereWithQuery(queryFilter);
+
+  const data = await prisma.product.findMany({
+    where: finalWhere,
+    orderBy:
+      sort === 'lowest'
+        ? { price: 'asc' }
+        : sort === 'highest'
+        ? { price: 'desc' }
+        : sort === 'rating'
+        ? { rating: 'desc' }
+        : { createdAt: 'desc' },
+    skip: (page - 1) * limit,
+    take: limit,
+  });
+
+  const dataCount = await prisma.product.count({
+    where: finalWhere,
+  });
   
     return {
       data: data as any as Product[],

@@ -19,11 +19,17 @@ const AdminSearch = () => {
     setQueryValue(searchParams.get('query') || '');
   }, [searchParams]);
 
+  const placeholder = pathname.includes('/admin/orders')
+    ? 'Search orders, customers...'
+    : pathname.includes('/admin/users')
+      ? 'Search users, email, phone...'
+      : 'Search products by name, ID (#C4A94E77)...';
+
   return (
     <form action={formActionUrl} method='GET' className="w-full relative">
       <Input
         type='search'
-        placeholder='Search...'
+        placeholder={placeholder}
         name='query'
         value={queryValue}
         onChange={(e) => setQueryValue(e.target.value)}

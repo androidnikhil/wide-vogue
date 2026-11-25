@@ -74,30 +74,45 @@ const AdminProductsPage = async (props: {
           </TableRow>
         </TableHeader>
         <TableBody>
-          {products.data.map((product: any) => (
-            <TableRow key={product.id} className='hover:bg-surface-container-lowest'>
-              <TableCell className="font-medium font-mono text-primary">{formatId(product.id)}</TableCell>
-              <TableCell>{product.name}</TableCell>
-              <TableCell className='text-right'>
-                {formatCurrency(product.price)}
-              </TableCell>
-              <TableCell>{product.category}</TableCell>
-              <TableCell>{product.stock}</TableCell>
-              <TableCell>
-                <FeaturedToggleButton id={product.id} isFeatured={Boolean(product.isFeatured)} />
-              </TableCell>
-              <TableCell>
-                <PublishToggleButton id={product.id} isPublished={product.isPublished !== false} />
-              </TableCell>
-              <TableCell>{product.rating}</TableCell>
-              <TableCell className='flex gap-1'>
-                <Button asChild variant='outline' size='sm'>
-                  <Link href={`/admin/products/${product.id}`}>Edit</Link>
-                </Button>
-                <DeleteDialog id={product.id} action={deleteProduct} />
+          {products.data.length === 0 ? (
+            <TableRow>
+              <TableCell colSpan={9} className='h-32 text-center text-muted-foreground'>
+                {searchText ? (
+                  <div className='space-y-2'>
+                    <p className='text-base font-medium'>No products found matching &quot;{searchText}&quot;</p>
+                    <p className='text-sm text-muted-foreground'>Try searching by product name, specific keyword, or ID (#C4A94E77).</p>
+                  </div>
+                ) : (
+                  'No products found.'
+                )}
               </TableCell>
             </TableRow>
-          ))}
+          ) : (
+            products.data.map((product: any) => (
+              <TableRow key={product.id} className='hover:bg-surface-container-lowest'>
+                <TableCell className="font-medium font-mono text-primary">{formatId(product.id)}</TableCell>
+                <TableCell>{product.name}</TableCell>
+                <TableCell className='text-right'>
+                  {formatCurrency(product.price)}
+                </TableCell>
+                <TableCell>{product.category}</TableCell>
+                <TableCell>{product.stock}</TableCell>
+                <TableCell>
+                  <FeaturedToggleButton id={product.id} isFeatured={Boolean(product.isFeatured)} />
+                </TableCell>
+                <TableCell>
+                  <PublishToggleButton id={product.id} isPublished={product.isPublished !== false} />
+                </TableCell>
+                <TableCell>{product.rating}</TableCell>
+                <TableCell className='flex gap-1'>
+                  <Button asChild variant='outline' size='sm'>
+                    <Link href={`/admin/products/${product.id}`}>Edit</Link>
+                  </Button>
+                  <DeleteDialog id={product.id} action={deleteProduct} />
+                </TableCell>
+              </TableRow>
+            ))
+          )}
         </TableBody>
       </Table>
       </div>
